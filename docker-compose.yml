@@ -1,0 +1,40 @@
+version: "3.8"
+
+services:
+  openfoodfacts-mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: openfoodfacts-mcp-server
+    ports:
+      - "8080:8080"
+    environment:
+      - NODE_ENV=production
+      - PORT=8080
+      - DATA_DIR=/app/data
+      - OPENFOODFACTS_MCP_TOKEN=${OPENFOODFACTS_MCP_TOKEN:-super-secret-token}
+      - PARQUET_URL=${PARQUET_URL:-https://huggingface.co/datasets/openfoodfacts/product-database/resolve/main/product-database.parquet}
+      - REFRESH_INTERVAL_SECONDS=${REFRESH_INTERVAL_SECONDS:-86400}
+      - DISABLE_REMOTE_CHECK=${DISABLE_REMOTE_CHECK:-false}
+      - IGNORE_LOCK=${IGNORE_LOCK:-false}
+      - DUCKDB_MEMORY_LIMIT=${DUCKDB_MEMORY_LIMIT:-4GB}
+      - DUCKDB_THREADS=${DUCKDB_THREADS:-4}
+      - DUCKDB_CHECKPOINT_THRESHOLD=${DUCKDB_CHECKPOINT_THRESHOLD:-1GB}
+      - DUCKDB_PRESERVE_INSERTION_ORDER=${DUCKDB_PRESERVE_INSERTION_ORDER:-true}
+      - DUCKDB_MAX_OPEN_CONNS=${DUCKDB_MAX_OPEN_CONNS:-4}
+      - DUCKDB_MAX_IDLE_CONNS=${DUCKDB_MAX_IDLE_CONNS:-2}
+      - DUCKDB_CONN_MAX_LIFETIME=${DUCKDB_CONN_MAX_LIFETIME:-60}
+    volumes:
+      - openfoodfacts_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "dist/index.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  openfoodfacts_data:
+    driver: local
